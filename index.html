@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Universe Stats ~ Your Birthday</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <style>
+    /* ── RESET & BASE ───────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:      #fdf6e3;
+      --card:    #fffef7;
+      --ink:     #1a1a2e;
+      --shadow:  4px 4px 0px #1a1a2e;
+      --shadow-lg: 6px 6px 0px #1a1a2e;
+      --red:    #e63946;
+      --yellow: #f4a300;
+      --green:  #2dc653;
+      --blue:   #457b9d;
+      --purple: #7b2d8b;
+      --cream:  #fff8e7;
+      --pixel:  'Press Start 2P', monospace;
+      --mono:   'Space Mono', monospace;
+    }
+
+    body {
+      font-family: var(--mono);
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      padding: 24px 16px 60px;
+    }
+
+    /* ── PIXEL BUTTON ───────────────────────────────────── */
+    .px-btn {
+      font-family: var(--pixel);
+      font-size: 9px;
+      border: 3px solid var(--ink);
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      padding: 11px 18px;
+      background: var(--yellow);
+      color: var(--ink);
+      text-transform: uppercase;
+      transition: transform 0.05s, box-shadow 0.05s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      line-height: 1;
+    }
+    .px-btn:hover  { filter: brightness(0.95); }
+    .px-btn:active { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--ink); }
+    .px-btn.green  { background: #b7e4c7; }
+    .px-btn.blue   { background: #a8d8ea; }
+    .px-btn.pink   { background: #ffe0f0; }
+
+    /* ── HEADER ─────────────────────────────────────────── */
+    header {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+    .pixel-stars {
+      font-size: 22px;
+      letter-spacing: 10px;
+      display: block;
+      margin-bottom: 14px;
+    }
+    .site-title {
+      font-family: var(--pixel);
+      font-size: clamp(12px, 3vw, 18px);
+      color: var(--ink);
+      line-height: 2;
+    }
+    .site-title span { color: var(--red); }
+    .subtitle {
+      font-size: 11px;
+      color: #777;
+      margin-top: 14px;
+      line-height: 2;
+    }
+
+    /* ── FORM ───────────────────────────────────────────── */
+    #form-section {
+      max-width: 540px;
+      margin: 0 auto 32px;
+    }
+    .form-label {
+      font-family: var(--pixel);
+      font-size: 9px;
+      display: block;
+      margin-bottom: 10px;
+    }
+    .form-row { display: flex; }
+    input[type="date"] {
+      flex: 1;
+      font-family: var(--mono);
+      font-size: 14px;
+      padding: 12px 16px;
+      border: 3px solid var(--ink);
+      border-right: none;
+      background: #fffef7;
+      color: var(--ink);
+      outline: none;
+    }
+    input[type="date"]:focus { background: #fff9d6; }
+    #explore-btn {
+      font-family: var(--pixel);
+      font-size: 9px;
+      border: 3px solid var(--ink);
+      box-shadow: none;
+      cursor: pointer;
+      padding: 12px 20px;
+      background: var(--ink);
+      color: #fff;
+      text-transform: uppercase;
+      white-space: nowrap;
+      transition: background 0.15s;
+    }
+    #explore-btn:hover    { background: var(--purple); }
+    #explore-btn:disabled { background: #888; cursor: not-allowed; }
+
+    /* ── LOADING ────────────────────────────────────────── */
+    #loading { display: none; text-align: center; padding: 48px 0; }
+    .pixel-loader {
+      font-family: var(--pixel);
+      font-size: 10px;
+      color: var(--ink);
+    }
+    .dot-anim::after {
+      content: '';
+      animation: dots 1.2s steps(4, end) infinite;
+    }
+    @keyframes dots {
+      0%  { content: ''; }   25% { content: '.'; }
+      50% { content: '..'; } 75% { content: '...'; }
+    }
+    .pixel-progress {
+      width: 220px; height: 20px;
+      border: 3px solid var(--ink);
+      margin: 16px auto 0;
+      background: #eee;
+      overflow: hidden;
+    }
+    .pixel-progress-bar {
+      height: 100%;
+      background: repeating-linear-gradient(
+        90deg, var(--yellow) 0px, var(--yellow) 12px,
+        var(--ink) 12px, var(--ink) 14px
+      );
+      animation: load-bar 1.8s ease-in-out infinite;
+      width: 60%;
+    }
+    @keyframes load-bar {
+      0%   { transform: translateX(-100%); }
+      100% { transform: translateX(300%); }
+    }
+
+    /* ── RESULT ─────────────────────────────────────────── */
+    #result { display: none; max-width: 580px; margin: 0 auto; }
+
+    .card-wrap {
+      padding: 0;
+      border: 3px solid var(--ink);
+      box-shadow: var(--shadow-lg);
+      background: var(--cream);
+      position: relative;
+    }
+
+    /* retro title bar */
+    .card-titlebar {
+      font-family: var(--pixel);
+      font-size: 9px;
+      background: var(--ink);
+      color: #fff;
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .titlebar-dots { display: flex; gap: 7px; }
+    .titlebar-dot {
+      width: 11px; height: 11px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.3);
+    }
+    .dot-r { background: #e63946; }
+    .dot-y { background: #f4a300; }
+    .dot-g { background: #2dc653; }
+    .blink { animation: blink 1s step-end infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    /* inner padding for card body */
+    .card-body { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+
+    /* date hero */
+    .date-hero {
+      border: 3px solid var(--ink);
+      background: var(--ink);
+      color: #fff;
+      text-align: center;
+      padding: 16px 12px;
+    }
+    .date-hero .label {
+      font-family: var(--pixel);
+      font-size: 7px;
+      color: var(--yellow);
+      letter-spacing: 3px;
+      margin-bottom: 10px;
+    }
+    .date-hero .date-text {
+      font-family: var(--pixel);
+      font-size: clamp(9px, 2.2vw, 13px);
+      line-height: 2;
+    }
+    .date-hero .dow {
+      font-size: 10px;
+      color: #aaa;
+      margin-top: 6px;
+    }
+
+    /* NASA block */
+    .nasa-block {
+      border: 3px solid var(--ink);
+      overflow: hidden;
+      background: #000;
+    }
+    .section-label {
+      font-family: var(--pixel);
+      font-size: 7px;
+      padding: 6px 12px;
+      letter-spacing: 2px;
+      border-bottom: 3px solid var(--ink);
+    }
+    .label-red    { background: var(--red);    color: #fff; }
+    .label-yellow { background: var(--yellow); color: var(--ink); }
+    .label-blue   { background: var(--blue);   color: #fff; }
+    .label-purple { background: var(--purple); color: #fff; }
+    .label-green  { background: var(--green);  color: var(--ink); }
+
+    .nasa-img-wrap { width: 100%; height: 210px; overflow: hidden; }
+    .nasa-img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .nasa-caption {
+      padding: 8px 12px;
+      font-size: 10px;
+      line-height: 1.7;
+      color: #ccc;
+      background: #111;
+    }
+
+    /* two col */
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+    /* stat tile */
+    .stat-tile {
+      border: 3px solid var(--ink);
+      padding: 16px 12px;
+      text-align: center;
+      background: #fff;
+    }
+    .stat-tile .icon { font-size: 32px; margin-bottom: 8px; }
+    .stat-tile .val {
+      font-family: var(--pixel);
+      font-size: 9px;
+      line-height: 1.8;
+    }
+    .stat-tile .lbl {
+      font-size: 9px;
+      color: #888;
+      margin-top: 5px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .tile-yellow { background: #fff9d0; }
+    .tile-purple { background: #f3e8ff; }
+
+    /* numbers row */
+    .numbers-block { border: 3px solid var(--ink); background: #fff; }
+    .numbers-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .num-cell {
+      padding: 14px 8px;
+      text-align: center;
+      border-right: 3px solid var(--ink);
+    }
+    .num-cell:last-child { border-right: none; }
+    .num-cell .num {
+      font-family: var(--pixel);
+      font-size: 9px;
+      color: var(--purple);
+      line-height: 1.8;
+    }
+    .num-cell .unit {
+      font-size: 9px;
+      color: #666;
+      margin-top: 4px;
+      text-transform: uppercase;
+    }
+
+    /* history */
+    .history-block { border: 3px solid var(--ink); background: #fff; }
+    .history-event {
+      padding: 10px 14px;
+      border-top: 2px dashed #ccc;
+      font-size: 11px;
+      line-height: 1.8;
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+    }
+    .history-event:first-of-type { border-top: none; }
+    .history-year {
+      font-family: var(--pixel);
+      font-size: 8px;
+      color: var(--blue);
+      white-space: nowrap;
+      padding-top: 3px;
+      min-width: 36px;
+    }
+
+    /* cosmic title */
+    .cosmic-block {
+      border: 3px solid var(--ink);
+      background: var(--ink);
+      color: #fff;
+      padding: 20px 16px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .cosmic-block::before {
+      content: '★  ★  ★  ★  ★  ★  ★  ★  ★  ★  ★  ★  ★  ★  ★  ★  ★  ★';
+      position: absolute; top: 0; left: 0; right: 0;
+      font-size: 7px; color: rgba(255,255,255,0.08);
+      white-space: nowrap; overflow: hidden; padding: 4px 8px;
+      letter-spacing: 6px;
+    }
+    .cosmic-label {
+      font-family: var(--pixel);
+      font-size: 7px;
+      color: var(--yellow);
+      letter-spacing: 3px;
+      margin-bottom: 12px;
+    }
+    .cosmic-name {
+      font-family: var(--pixel);
+      font-size: clamp(10px, 2.5vw, 14px);
+      line-height: 2;
+      margin-bottom: 12px;
+    }
+    .cosmic-desc { font-size: 10px; color: #bbb; line-height: 2; font-style: italic; }
+
+    /* share row */
+    .share-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+    .share-row .px-btn { flex: 1; justify-content: center; min-width: 120px; }
+
+    /* footer */
+    footer {
+      text-align: center;
+      margin-top: 40px;
+      font-size: 9px;
+      color: #aaa;
+      line-height: 2;
+    }
+
+    /* scanlines */
+    .card-body::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg, transparent, transparent 3px,
+        rgba(0,0,0,0.012) 3px, rgba(0,0,0,0.012) 4px
+      );
+      pointer-events: none;
+    }
+
+    /* responsive */
+    @media (max-width: 440px) {
+      .two-col { grid-template-columns: 1fr; }
+      .numbers-grid { grid-template-columns: 1fr; }
+      .num-cell { border-right: none; border-bottom: 3px solid var(--ink); }
+      .num-cell:last-child { border-bottom: none; }
+      .share-row { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <span class="pixel-stars">✦ ✦ ✦</span>
+    <h1 class="site-title">UNIVERSE STATS<br><span>ON YOUR BIRTHDAY</span></h1>
+    <p class="subtitle">
+      moon phase · nasa photo · history · cosmic title<br>
+      enter your birthday and discover your place in the cosmos
+    </p>
+  </header>
+
+  <section id="form-section">
+    <label class="form-label" for="bday-input">► ENTER YOUR BIRTHDAY</label>
+    <div class="form-row">
+      <input type="date" id="bday-input" min="1900-01-01" />
+      <button id="explore-btn" onclick="explore()">EXPLORE ✦</button>
+    </div>
+  </section>
+
+  <div id="loading">
+    <p class="pixel-loader">LOADING UNIVERSE DATA<span class="dot-anim"></span></p>
+    <div class="pixel-progress"><div class="pixel-progress-bar"></div></div>
+  </div>
+
+  <div id="result">
+    <!-- Capture zone -->
+    <div class="card-wrap" id="capture-zone">
+      <div class="card-titlebar">
+        <div class="titlebar-dots">
+          <div class="titlebar-dot dot-r"></div>
+          <div class="titlebar-dot dot-y"></div>
+          <div class="titlebar-dot dot-g"></div>
+        </div>
+        <span>UNIVERSE_STATS.EXE</span>
+        <span class="blink">▮</span>
+      </div>
+
+      <div class="card-body">
+        <!-- Date -->
+        <div class="date-hero">
+          <div class="label">★ YOUR BIRTHDAY ★</div>
+          <div class="date-text" id="card-date"></div>
+          <div class="dow" id="card-dow"></div>
+        </div>
+
+        <!-- NASA -->
+        <div class="nasa-block" id="nasa-block">
+          <div class="section-label label-red">📡 NASA — THE UNIVERSE THAT DAY</div>
+          <div id="nasa-content"></div>
+        </div>
+
+        <!-- Moon + Zodiac -->
+        <div class="two-col">
+          <div class="stat-tile tile-yellow">
+            <div class="icon" id="moon-emoji"></div>
+            <div class="val" id="moon-name"></div>
+            <div class="lbl">Moon Phase</div>
+          </div>
+          <div class="stat-tile tile-purple">
+            <div class="icon" id="zodiac-emoji"></div>
+            <div class="val" id="zodiac-name"></div>
+            <div class="lbl">Zodiac Sign</div>
+          </div>
+        </div>
+
+        <!-- Numbers -->
+        <div class="numbers-block">
+          <div class="section-label label-yellow">▸ YOUR NUMBERS SO FAR</div>
+          <div class="numbers-grid">
+            <div class="num-cell">
+              <div class="num" id="stat-days"></div>
+              <div class="unit">Days Alive</div>
+            </div>
+            <div class="num-cell">
+              <div class="num" id="stat-hb"></div>
+              <div class="unit">Heartbeats</div>
+            </div>
+            <div class="num-cell">
+              <div class="num" id="stat-sun"></div>
+              <div class="unit">Orbits ☀️</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- History -->
+        <div class="history-block" id="history-block">
+          <div class="section-label label-blue">📖 ON THIS DAY IN HISTORY</div>
+          <div id="history-events"></div>
+        </div>
+
+        <!-- Cosmic title -->
+        <div class="cosmic-block">
+          <div class="cosmic-label">★ YOUR COSMIC TITLE ★</div>
+          <div class="cosmic-name" id="cosmic-title"></div>
+          <div class="cosmic-desc" id="cosmic-desc"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Share buttons (outside capture zone) -->
+    <div class="share-row">
+      <button class="px-btn green" onclick="saveImage()">⬇ SAVE IMAGE</button>
+      <a id="tweet-btn" class="px-btn blue" href="#" target="_blank" rel="noopener">✦ SHARE ON X</a>
+      <button class="px-btn pink" onclick="resetForm()">↺ TRY ANOTHER</button>
+    </div>
+  </div>
+
+  <footer>
+    <p>Powered by NASA APOD · Wikipedia · Zero backend · Always free</p>
+  </footer>
+
+  <script>
+    // ═══════════════════════════════════════════════
+    // MOON PHASE  (pure math, no API)
+    // ═══════════════════════════════════════════════
+    function getMoonPhase(date) {
+      let y = date.getFullYear(), m = date.getMonth() + 1, d = date.getDate();
+      if (m < 3) { y--; m += 12; }
+      const A = Math.floor(y / 100);
+      const B = 2 - A + Math.floor(A / 4);
+      const jd = Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + d + B - 1524.5;
+      let p = ((jd - 2451549.5) / 29.53058867) % 1;
+      if (p < 0) p += 1;
+      const PHASES = [
+        { name: "NEW MOON",        emoji: "🌑", r: [0,    0.03] },
+        { name: "WAXING CRESCENT", emoji: "🌒", r: [0.03, 0.25] },
+        { name: "FIRST QUARTER",   emoji: "🌓", r: [0.25, 0.28] },
+        { name: "WAXING GIBBOUS",  emoji: "🌔", r: [0.28, 0.47] },
+        { name: "FULL MOON",       emoji: "🌕", r: [0.47, 0.53] },
+        { name: "WANING GIBBOUS",  emoji: "🌖", r: [0.53, 0.72] },
+        { name: "LAST QUARTER",    emoji: "🌗", r: [0.72, 0.75] },
+        { name: "WANING CRESCENT", emoji: "🌘", r: [0.75, 0.97] },
+        { name: "NEW MOON",        emoji: "🌑", r: [0.97, 1.0]  },
+      ];
+      return PHASES.find(ph => p >= ph.r[0] && p < ph.r[1]) || PHASES[0];
+    }
+
+    // ═══════════════════════════════════════════════
+    // ZODIAC
+    // ═══════════════════════════════════════════════
+    function getZodiac(date) {
+      const m = date.getMonth() + 1, d = date.getDate();
+      const Z = [
+        ["AQUARIUS","♒"],["PISCES","♓"],["ARIES","♈"],["TAURUS","♉"],
+        ["GEMINI","♊"],["CANCER","♋"],["LEO","♌"],["VIRGO","♍"],
+        ["LIBRA","♎"],["SCORPIO","♏"],["SAGITTARIUS","♐"],["CAPRICORN","♑"],
+      ];
+      const cuts = [19,18,20,19,20,20,22,22,22,22,21,21];
+      for (let i = 0; i < 12; i++) {
+        if (m === i + 1 && d <= cuts[i]) return { name: Z[i][0], emoji: Z[i][1] };
+        if (m === i + 1 && d > cuts[i])  return { name: Z[(i+1)%12][0], emoji: Z[(i+1)%12][1] };
+      }
+      return { name: Z[0][0], emoji: Z[0][1] };
+    }
+
+    // ═══════════════════════════════════════════════
+    // COSMIC TITLES  (by birth month)
+    // ═══════════════════════════════════════════════
+    const TITLES = [
+      ["COSMIC PIONEER",        "Born when the universe was holding its breath for something extraordinary."],
+      ["STARDUST ARCHITECT",    "Your atoms were forged in dying stars. You've been building worlds ever since."],
+      ["NEBULA DREAMER",        "Like a nebula, you carry the seeds of entire worlds within you."],
+      ["GRAVITY BENDER",        "You pull people into your orbit without even trying."],
+      ["SOLAR FLARE",           "Bursts of brilliance that warm everything and everyone around them."],
+      ["QUANTUM WANDERER",      "Existing in multiple possibilities at once. Brilliant when observed."],
+      ["EVENT HORIZON WALKER",  "Dwelling at the edge of the extraordinary, pulling the universe toward you."],
+      ["SUPERNOVA SPIRIT",      "Bright enough to outshine entire galaxies — even from light-years away."],
+      ["DARK MATTER SAGE",      "Invisible forces that hold the entire cosmos together."],
+      ["PULSAR HEARTBEAT",      "Rhythmic, powerful, and detectable across the entire universe."],
+      ["COMET CHASER",          "Blazing trails across the sky, leaving wonder in your wake."],
+      ["AURORA WEAVER",         "Painting the sky with light at the intersection of force and beauty."],
+    ];
+
+    // ═══════════════════════════════════════════════
+    // AGE STATS
+    // ═══════════════════════════════════════════════
+    function getAgeStats(birth) {
+      const ms = Date.now() - birth.getTime();
+      const days = Math.floor(ms / 86400000);
+      const hb = Math.round(days * 24 * 60 * 75);
+      return {
+        days:   days.toLocaleString(),
+        hb:     (hb / 1e9).toFixed(2) + "B",
+        orbits: (days / 365.25).toFixed(2),
+      };
+    }
+
+    const DAYS = ["SUNDAY","MONDAY","TUESDAY","WEDNESDAY","THURSDAY","FRIDAY","SATURDAY"];
+
+    // ═══════════════════════════════════════════════
+    // NASA APOD
+    // ═══════════════════════════════════════════════
+    async function fetchNASA(date) {
+      if (date < new Date("1995-06-16T12:00:00")) return null;
+      const yyyy = date.getFullYear();
+      const mm   = String(date.getMonth() + 1).padStart(2, "0");
+      const dd   = String(date.getDate()).padStart(2, "0");
+      try {
+        const r = await fetch(`https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY&date=${yyyy}-${mm}-${dd}`);
+        if (!r.ok) return null;
+        const d = await r.json();
+        if (d.media_type !== "image") return null;
+        return { url: d.hdurl || d.url, title: d.title };
+      } catch { return null; }
+    }
+
+    // ═══════════════════════════════════════════════
+    // WIKIPEDIA  ON THIS DAY
+    // ═══════════════════════════════════════════════
+    async function fetchWiki(date) {
+      const mm = String(date.getMonth() + 1).padStart(2, "0");
+      const dd = String(date.getDate()).padStart(2, "0");
+      try {
+        const r = await fetch(
+          `https://api.wikimedia.org/feed/v1/wikipedia/en/onthisday/events/${mm}/${dd}`,
+          { headers: { "Api-User-Agent": "BirthdayUniverse/1.0" } }
+        );
+        if (!r.ok) return [];
+        const data = await r.json();
+        const yr = date.getFullYear();
+        return (data.events || [])
+          .filter(e => e.year && e.text)
+          .sort((a, b) => Math.abs(a.year - yr) - Math.abs(b.year - yr))
+          .slice(0, 2)
+          .map(e => ({ year: e.year, text: e.text }));
+      } catch { return []; }
+    }
+
+    // ═══════════════════════════════════════════════
+    // EXPLORE
+    // ═══════════════════════════════════════════════
+    async function explore() {
+      const input = document.getElementById("bday-input").value;
+      if (!input) return;
+
+      const btn = document.getElementById("explore-btn");
+      btn.disabled = true;
+      document.getElementById("result").style.display  = "none";
+      document.getElementById("loading").style.display = "block";
+
+      const date = new Date(input + "T12:00:00");
+
+      const [nasa, events] = await Promise.all([fetchNASA(date), fetchWiki(date)]);
+
+      // Date
+      const label = date.toLocaleDateString("en-US", { year:"numeric", month:"long", day:"numeric" }).toUpperCase();
+      document.getElementById("card-date").textContent = label;
+      document.getElementById("card-dow").textContent  = "A " + DAYS[date.getDay()];
+
+      // NASA photo
+      const nasaBlock   = document.getElementById("nasa-block");
+      const nasaContent = document.getElementById("nasa-content");
+      if (nasa && nasa.url) {
+        nasaContent.innerHTML = `
+          <div class="nasa-img-wrap">
+            <img src="${nasa.url}"
+                 alt="${nasa.title}"
+                 crossorigin="anonymous"
+                 onerror="document.getElementById('nasa-block').style.display='none'" />
+          </div>
+          <div class="nasa-caption">▸ ${nasa.title}</div>`;
+        nasaBlock.style.display = "block";
+      } else {
+        nasaBlock.style.display = "none";
+      }
+
+      // Moon & Zodiac
+      const moon   = getMoonPhase(date);
+      const zodiac = getZodiac(date);
+      document.getElementById("moon-emoji").textContent  = moon.emoji;
+      document.getElementById("moon-name").textContent   = moon.name;
+      document.getElementById("zodiac-emoji").textContent = zodiac.emoji;
+      document.getElementById("zodiac-name").textContent  = zodiac.name;
+
+      // Numbers
+      const stats = getAgeStats(date);
+      document.getElementById("stat-days").textContent = stats.days;
+      document.getElementById("stat-hb").textContent   = stats.hb;
+      document.getElementById("stat-sun").textContent  = stats.orbits;
+
+      // History
+      const histBlock  = document.getElementById("history-block");
+      const histEvents = document.getElementById("history-events");
+      if (events.length > 0) {
+        histEvents.innerHTML = events.map(e =>
+          `<div class="history-event">
+             <span class="history-year">${e.year}</span>
+             <span>${e.text}</span>
+           </div>`
+        ).join("");
+        histBlock.style.display = "block";
+      } else {
+        histBlock.style.display = "none";
+      }
+
+      // Cosmic title
+      const [title, desc] = TITLES[date.getMonth()];
+      document.getElementById("cosmic-title").textContent = title;
+      document.getElementById("cosmic-desc").textContent  = desc;
+
+      // Tweet link
+      const tweetText = encodeURIComponent(
+        `The universe on my birthday (${label}):\n\n${moon.emoji} ${moon.name}\n${zodiac.emoji} ${zodiac.name}\n★ Cosmic title: "${title}"\n\nFind yours 👇`
+      );
+      document.getElementById("tweet-btn").href =
+        `https://twitter.com/intent/tweet?text=${tweetText}`;
+
+      // Show
+      document.getElementById("loading").style.display = "none";
+      document.getElementById("result").style.display  = "block";
+      btn.disabled = false;
+      document.getElementById("result").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    // ═══════════════════════════════════════════════
+    // SAVE IMAGE
+    // ═══════════════════════════════════════════════
+    async function saveImage() {
+      const zone = document.getElementById("capture-zone");
+      try {
+        const canvas = await html2canvas(zone, {
+          backgroundColor: "#fff8e7",
+          scale: 2,
+          useCORS: true,
+          allowTaint: true,
+          logging: false,
+        });
+        const a = document.createElement("a");
+        a.download = "my-universe-stats.png";
+        a.href = canvas.toDataURL("image/png");
+        a.click();
+      } catch {
+        alert("Screenshot failed — try right-clicking the card to save it manually.");
+      }
+    }
+
+    // ═══════════════════════════════════════════════
+    // RESET
+    // ═══════════════════════════════════════════════
+    function resetForm() {
+      document.getElementById("result").style.display = "none";
+      document.getElementById("bday-input").value = "";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    document.getElementById("bday-input").addEventListener("keydown", e => {
+      if (e.key === "Enter") explore();
+    });
+  </script>
+</body>
+</html>
